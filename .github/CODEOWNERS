@@ -1,0 +1,19 @@
+# Shared contracts, immutable core, and specs — both teammates review
+/AGENTS.md                   @Prince-Patel84 @Vishwa7399
+/docs/                       @Prince-Patel84 @Vishwa7399
+/packages/schemas/           @Prince-Patel84 @Vishwa7399
+/packages/microkernel/       @Prince-Patel84 @Vishwa7399
+/.github/                    @Prince-Patel84 @Vishwa7399
+
+# Track A: Core Engine, Sandboxes, MCPs & Lab
+/packages/executor/          @Prince-Patel84
+/packages/mcp-servers/       @Prince-Patel84
+/lab/                        @Prince-Patel84
+
+# Track B: Blocks, AI Orchestrator, UI & Reporting
+/packages/blocks/            @Vishwa7399
+/packages/orchestrator/      @Vishwa7399
+/packages/report-compiler/   @Vishwa7399
+/apps/workspace-ui/          @Vishwa7399
+/blueprints/                 @Vishwa7399
+/concepts/                   @Vishwa7399
