@@ -1,0 +1,29 @@
+# Dependencies & Build
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Secrets & Local Environment
+.env
+.env.local
+.env.*.local
+
+# Runtime State, SQLite Blackboard & Engagement Evidence
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.cast
+*.jsonl
+evidence/
+snapshots/
+reports/output/
+
+# OS & Editor Junk
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

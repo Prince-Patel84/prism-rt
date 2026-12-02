@@ -1,0 +1,97 @@
+name: PrismRT CI
+
+on:
+  pull_request:
+    branches: [develop, testing, main]
+  push:
+    branches: [develop, testing, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  invariant-guard:
+    name: invariant-guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Verify canonical specification files exist
+        run: |
+          for file in \
+            AGENTS.md \
+            docs/PROJECT_CONTEXT.md \
+            docs/SRS_REQUIREMENTS.md \
+            docs/SCHEMAS_AND_BLUEPRINTS.md \
+            docs/LAB_AND_EVALUATION.md; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing required canonical spec file: $file"
+              exit 1
+            fi
+          done
+          echo "All 5 canonical spec files verified."
+
+      - name: Enforce CON-001 (Zero LLM imports in deterministic packages)
+        run: |
+          FORBIDDEN_PATTERN='from\s+["'\''](@google/genai|@google/generative-ai|openai|@anthropic-ai/sdk|ollama|langchain)'
+          for dir in packages/executor packages/blocks packages/report-compiler; do
+            if [ -d "$dir" ]; then
+              if grep -rnE "$FORBIDDEN_PATTERN" "$dir" --include="*.ts" --include="*.tsx" --include="*.js"; then
+                echo "::error::CON-001 violation: LLM SDK import detected inside $dir"
+                exit 1
+              fi
+            fi
+          done
+          echo "CON-001 check passed: zero LLM imports in deterministic packages."
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+
+      - name: Run TypeScript typecheck
+        run: |
+          if [ ! -f package.json ]; then
+            echo "No root package.json yet (pending Issue #1). Skipping typecheck."
+            exit 0
+          fi
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run typecheck --if-present
+
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+
+      - name: Run Vitest unit tests
+        run: |
+          if [ ! -f package.json ]; then
+            echo "No root package.json yet (pending Issue #1). Skipping unit tests."
+            exit 0
+          fi
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm test --if-present
