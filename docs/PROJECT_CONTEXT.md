@@ -24,25 +24,28 @@ Instead of emitting raw shell commands, loose Python scripts, or raw HTML/CSS, A
 
 ## 2. Locked Technology Stack & Monorepo Layout
 
-To eliminate cross-language drift and allow shared contract validation across the Microkernel, Executor, MCP adapters, UI, and Report Compiler, BMP v1 locks a **Full-Stack TypeScript** monorepo:
-
 | Layer | Locked Choice | Why |
 | :--- | :--- | :--- |
-| **Runtime & Language** | Node.js 22 LTS + TypeScript (`strict: true`) | Unified language across Microkernel, Executor, UI, and Report Compiler |
+| **Desktop Framework & Main Process** | Electron (Main Process) | Cross-platform local desktop shell managing window lifecycle and loopback engine startup (introduced in `v0.2.0`) |
+| **Secure UI Bridge** | Electron Preload + Context Bridge | Exposes a minimal typed `window.prismBridge` API without leaking Node.js, IPC, SQLite, or Docker handles to the UI |
+| **Desktop Packaging** | Electron Forge | Rebuilds native addons (`better-sqlite3`, `node-pty`) for Electron's ABI and creates OS installers in `v1.0.0` |
+| **Runtime & Language** | Node.js (target: 24 LTS after dependency check; fallback 22 LTS) + TypeScript (`strict: true`) | Unified language across Microkernel, Executor, UI, and Report Compiler (`.nvmrc` stays `22` until Issue #1 verifies native addons) |
 | **Schemas & Contracts** | Zod (`packages/schemas`) + `zod-to-json-schema` | Single source of truth for runtime validation and LLM structured output schemas |
 | **Blackboard & Ledgers** | SQLite via `better-sqlite3` (WAL mode) | Local-first, zero external DB servers, fast serialized transactions |
 | **Worker Sandboxing** | Docker Engine API (`dockerode`) | Isolated target containers on local bridge `10.10.20.0/24` with strict CPU/RAM caps |
 | **Interactive Shells** | `node-pty` (isolated process) + `xterm.js` (UI) | Keeps SSH/reverse shells alive across UI or tool container crashes |
 | **Terminal Recording** | Native Asciinema `.cast` v2 writer + bundled `asciinema-player` | Kilobyte-sized replays embedded offline in HTML reports with zero CDN calls |
-| **Workspace UI & Transport** | React 19 + Vite + WebSocket JSON-RPC | Local web/desktop client decoupled from Executor (supports local or remote Kali compute) |
-| **LLM Provider Layer** | Provider-agnostic adapter (Ollama/vLLM + Gemini/OpenAI/Claude) | Config-only switching via `.env` with enforced JSON schema outputs |
-| **Testing & Verification** | Vitest (`@vitest/coverage-v8`) + Playwright | At least 85% core deterministic coverage + automated zero-overflow UI checks |
+| **Workspace UI** | React 19 + Vite + Tailwind CSS + Zustand | Sandboxed Electron renderer; Tailwind styles the 5 built-in UI Blocks internally and Zustand holds ephemeral UI state hydrated from SQLite |
+| **Communication & Optional HTTP** | WebSocket + JSON-RPC 2.0 (Express.js optional) | Loopback (`127.0.0.1`) bidirectional RPC secured by a per-launch session token; supports remote Kali compute over SSH/WireGuard. Add Express.js only if HTTP artifact endpoints are needed |
+| **LLM Provider Layer** | Provider-agnostic adapter (Ollama/vLLM + Gemini/OpenAI/Claude + `mock`) | Config-only switching via `.env` with enforced JSON schema outputs |
+| **Testing & Verification** | Vitest (`@vitest/coverage-v8`) + Playwright (`_electron.launch()`) | At least 85% core deterministic coverage + automated desktop E2E and zero-overflow UI checks |
+| **Version Control** | Git + GitHub (SHA-256 repo format) | Protected `develop` -> `testing` -> `main` flow with CI invariant checks and automated Releases |
 
 ### Canonical Repository Structure
 ```text
-red-team-antigravity/
+prism-rt/
 ├── packages/
-│   ├── schemas/             # Shared Zod contracts (Blueprints, Events, Blackboard, MCP v1.0, Reports)
+│   ├── schemas/             # Shared Zod contracts (Blueprints, Events, Blackboard, MCP v1.0, JSON-RPC, Reports)
 │   ├── microkernel/         # IMMUTABLE CORE (ScopeGate, ProcessGovernor, TaintEngine, EventBus, Ledgers)
 │   ├── executor/            # Deterministic DAG Executor (zero LLM) + Docker Worker Manager + PTY Mux
 │   ├── blocks/              # 14-Block Catalog runtime (5 Backend, 4 Control) + Output Distillation
@@ -50,7 +53,8 @@ red-team-antigravity/
 │   ├── orchestrator/        # 2-LLM Orchestrator (Planner + Builder), Lazy Loader, Provider Layer
 │   └── report-compiler/     # Zero-LLM Stage 2 Compiler (6 Report Blocks -> Offline HTML + Markdown)
 ├── apps/
-│   └── workspace-ui/        # React + Vite Glass-Box UI (5 Pre-Built UI Blocks + xterm.js)
+│   ├── desktop/             # Electron Main Process, Preload + Context Bridge, Electron Forge (placeholder in v0.1.0)
+│   └── workspace-ui/        # React 19 + Vite + Tailwind + Zustand Glass-Box UI (5 UI Blocks + xterm.js)
 ├── blueprints/
 │   └── library/             # 4 Pre-Shipped Permanent Reference Blueprints + promoted user blueprints
 ├── concepts/                # Reusable 3-layer security Concept Explainers (*.yaml)
@@ -67,7 +71,10 @@ The system operates on a **2-LLM Orchestrator + Deterministic DAG Executor** mod
 > **Terminology Rule:** Planner and Builder are single-turn LLM Leads (no nested LLM sub-workers in BMP v1). The term **Ephemeral Worker** refers strictly to an isolated, short-lived Docker/sandbox execution worker managed by the Executor and governed by the Microkernel (Depth Cap = 1).
 
 ```text
-                        Operator (Chat + Glass-Box Workspace UI)
+            Operator -> Electron Desktop Shell (apps/desktop: Main + Preload)
+                         │ Typed IPC (contextBridge)
+                         └── apps/workspace-ui (React 19 + Vite + Tailwind + Zustand)
+                                           │ WebSocket JSON-RPC (127.0.0.1 + token)
                                            │
                                            ▼
                      ┌───────────────────────────────────────────┐
@@ -226,11 +233,13 @@ Shipped in `blueprints/library/` to keep the Builder LLM off the common path and
 
 ## 6. Non-Negotiable Architectural Invariants
 
-1. **Zero LLM in Execution:** No LLM client may be imported or invoked inside `packages/executor`, `packages/blocks`, or `packages/report-compiler`.
+1. **Zero LLM in Execution:** No LLM client may be imported or invoked inside `packages/microkernel`, `packages/executor`, `packages/blocks`, `packages/mcp-servers`, `packages/report-compiler`, `apps/desktop`, or `apps/workspace-ui`.
 2. **Immutable Microkernel:** Agents and generated blueprints have zero write access to `packages/microkernel` or active RoE policies.
-3. **No Raw UI Code Generation:** Builder outputs must contain only validated JSON Blueprints referencing the 5 UI Blocks—never raw HTML, CSS, Tailwind strings, or JavaScript.
+3. **No Raw UI Code Generation:** Builder outputs must contain only validated JSON Blueprints referencing the 5 UI Blocks—never raw HTML, CSS, Tailwind strings, or JavaScript. *(Tailwind CSS is used strictly inside the hand-coded implementations of those 5 UI Blocks, never emitted in Builder JSON.)*
 4. **No Loose Scripts on Disk:** Custom tools exist strictly as JSON Blueprints (or operator-approved ephemeral `ComputeBlock` payloads).
 5. **No Raw CLI Strings from LLMs:** External tools (`nmap-mcp`, `hydra-mcp`) accept strictly typed JSON parameters and invoke binaries via parameterized `execFile` (`shell: false`).
 6. **No Peer-to-Peer Worker Chatter:** Parallel Ephemeral Workers coordinate exclusively through SQLite Blackboard append-only deltas and the Microkernel Event Bus.
 7. **Hard Depth Cap = 1:** Ephemeral Workers can never spawn child workers.
 8. **Transitive Secret Taint & Zero Hallucinated Proof:** `SECRET_TAINT` propagates across multi-hop DAG edges; Report LLMs may only reference verified `evidence_id` keys.
+9. **Electron Security Boundary:** Every `BrowserWindow` must enforce `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`. Expose only a typed `window.prismBridge` via Preload `contextBridge`; never pass raw `ipcRenderer`, Node APIs, SQLite, Docker sockets, or LLM API keys to the renderer.
+10. **Headless Core & Native Addon ABI:** Packages under `packages/*` must never import `electron`. Keep core logic runnable under plain Node.js for Vitest, and rebuild native modules (`better-sqlite3`, `node-pty`) via Electron Forge when running or packaging `apps/desktop`.

@@ -1,0 +1,58 @@
+name: PrismRT Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: write
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  publish-release:
+    name: publish-release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tagged commit
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag points to a commit on main
+        run: |
+          git fetch origin +refs/heads/main:refs/remotes/origin/main --no-tags
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Releases must be tagged from commits merged into main."
+            exit 1
+          fi
+          echo "Verified: $GITHUB_REF_NAME is on main."
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+
+      - name: Run final release verification
+        run: |
+          if [ ! -f package.json ]; then
+            echo "No root package.json yet (pending Issue #1). Skipping build/test checks."
+            exit 0
+          fi
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run typecheck --if-present
+          npm test --if-present
+
+      - name: Create GitHub Release with auto-generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          ARGS=(--verify-tag --title "PrismRT $TAG" --generate-notes)
+          if [[ "$TAG" == *-* ]]; then
+            ARGS+=(--prerelease)
+          fi
+          gh release create "$TAG" "${ARGS[@]}"

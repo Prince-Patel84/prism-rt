@@ -2,7 +2,7 @@
 
 > **Reference Context:** `PROJECT_CONTEXT.md`, `SRS_REQUIREMENTS.md`  
 > **Target Package:** `packages/schemas/`, `blueprints/library/`, `concepts/`  
-> **Validation Standard:** Zod v3+ (runtime validation) + `zod-to-json-schema` (LLM structured output enforcement)  
+> **Validation Standard:** Zod v3 (`zod@^3.24.0`, runtime validation) + `zod-to-json-schema` (LLM structured output enforcement)
 > **Schema Version:** `1.0`
 
 ---
@@ -59,7 +59,7 @@ export const OperationalEventSchema = z.object({
   workerId: z.string(),
   entityId: z.string().optional(),
   targetIp: z.string().ip().optional(),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
 });
 
 export type OperationalEvent = z.infer<typeof OperationalEventSchema>;
@@ -110,7 +110,7 @@ export const DAGNodeSchema = z.object({
   id: z.string().regex(/^[a-zA-Z0-9_-]+$/),
   blockType: BackendBlockTypeSchema,
   riskTier: RiskTierSchema,
-  config: z.record(z.unknown()),
+  config: z.record(z.string(), z.unknown()),
   // Mandatory for Iterator nodes (enforced in refine)
   maxIterations: z.number().int().min(1).max(500).optional(),
   // Required when a SECRET_TAINT path crosses an ApprovalGate
@@ -122,6 +122,12 @@ export const DAGEdgeSchema = z.object({
   fromSocket: z.string(),
   toNode: z.string(),
   toSocket: z.string(),
+});
+
+export const ApprovalBannerBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal("ApprovalBanner"),
+  bindGateNodeId: z.string(),
 });
 
 export const UIBlockSchema: z.ZodType<any> = z.lazy(() =>
@@ -154,11 +160,7 @@ export const UIBlockSchema: z.ZodType<any> = z.lazy(() =>
       title: z.string(),
       bindPtyNodeId: z.string(),
     }),
-    z.object({
-      id: z.string(),
-      type: z.literal("ApprovalBanner"),
-      bindGateNodeId: z.string(),
-    }),
+    ApprovalBannerBlockSchema,
   ])
 );
 
@@ -174,6 +176,8 @@ export const BlueprintSchema = z
       nodes: z.array(DAGNodeSchema).min(1).max(25),
       edges: z.array(DAGEdgeSchema),
     }),
+    // Optional pinned top bar (e.g., ApprovalBanner above SplitPane in cred-reuse-checker)
+    approvalBanner: ApprovalBannerBlockSchema.optional(),
     uiLayout: UIBlockSchema,
   })
   .superRefine((bp, ctx) => {
@@ -431,3 +435,109 @@ layers:
     - "Disable SSH password authentication (`PasswordAuthentication no` in `/etc/ssh/sshd_config`) and enforce unique Ed25519 SSH keys."
     - "Rotate compromised credentials immediately and audit `/var/log/auth.log` for unauthorized logins."
 ```
+
+---
+
+## 6. Desktop Transport, Preload Bridge & Zustand Contracts (`FR-EX-011`, `FR-DK-002`, `FR-DK-003`)
+
+### 6.1 WebSocket JSON-RPC 2.0 Envelope (`packages/schemas/src/rpc.ts`)
+
+```ts
+import { z } from "zod";
+
+export const JsonRpcIdSchema = z.union([z.string(), z.number().int(), z.null()]);
+
+export const JsonRpcRequestSchema = z.object({
+  jsonrpc: z.literal("2.0"),
+  id: JsonRpcIdSchema,
+  method: z.string().min(1),
+  params: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const JsonRpcNotificationSchema = z
+  .object({
+    jsonrpc: z.literal("2.0"),
+    method: z.string().min(1),
+    params: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict();
+
+export const JsonRpcResponseSchema = z.union([
+  z.object({
+    jsonrpc: z.literal("2.0"),
+    id: JsonRpcIdSchema,
+    result: z.unknown(),
+  }),
+  z.object({
+    jsonrpc: z.literal("2.0"),
+    id: JsonRpcIdSchema,
+    error: z.object({
+      code: z.number().int(),
+      message: z.string(),
+      data: z.unknown().optional(),
+    }),
+  }),
+]);
+
+export type JsonRpcRequest = z.infer<typeof JsonRpcRequestSchema>;
+export type JsonRpcNotification = z.infer<typeof JsonRpcNotificationSchema>;
+export type JsonRpcResponse = z.infer<typeof JsonRpcResponseSchema>;
+```
+
+* **Reserved Application Error Codes:** `-32001` (unauthorized session token), `-32002` (Zod validation failure), `-32003` (`ScopeGate` denial), `-32004` (approval required), `-32005` (`ProviderRefusalError` after fallbacks), `-32006` (Process Governor / `claim_status` conflict).
+* **Method Namespaces:** `session.*`, `blueprint.*`, `approval.*`, `execution.*`, `blackboard.*`, `terminal.*`, `report.*`.
+
+### 6.2 Terminal Stream Schemas (`packages/schemas/src/terminal.ts`)
+
+```ts
+export const TerminalDataEventSchema = z.object({
+  sessionId: z.string().min(1),
+  streamId: z.string().min(1),
+  seq: z.number().int().nonnegative(),
+  timestampMs: z.number().int().nonnegative(),
+  chunk: z.string(), // Post-taint frame forwarded from node-pty to xterm.js
+});
+
+export const TerminalResizeParamsSchema = z.object({
+  streamId: z.string().min(1),
+  cols: z.number().int().min(20).max(500),
+  rows: z.number().int().min(5).max(200),
+});
+
+export const TerminalExitEventSchema = z.object({
+  streamId: z.string().min(1),
+  exitCode: z.number().int(),
+  castFilePath: z.string().min(1),
+});
+
+export type TerminalDataEvent = z.infer<typeof TerminalDataEventSchema>;
+export type TerminalResizeParams = z.infer<typeof TerminalResizeParamsSchema>;
+export type TerminalExitEvent = z.infer<typeof TerminalExitEventSchema>;
+```
+
+### 6.3 Electron Preload Bridge Contract (`apps/desktop/src/preload.ts`)
+
+```ts
+export interface EngineBootstrapConfig {
+  wsUrl: string;        // e.g. "ws://127.0.0.1:49210/rpc"
+  httpBaseUrl?: string; // Present only if optional Express.js server is enabled
+  sessionToken: string; // Per-launch CSPRNG token (>= 256-bit)
+}
+
+export interface PrismBridgeApi {
+  getEngineBootstrap: () => Promise<EngineBootstrapConfig>;
+  showSaveReportDialog: (defaultFilename: string) => Promise<string | null>;
+  revealArtifactInFolder: (artifactPath: string) => Promise<void>;
+  getAppVersion: () => Promise<string>;
+}
+
+declare global {
+  interface Window {
+    readonly prismBridge: PrismBridgeApi;
+  }
+}
+```
+
+### 6.4 Zustand Hydration Rule (`apps/workspace-ui`)
+
+Validate every incoming WebSocket JSON-RPC frame against its Zod schema before writing to any Zustand slice. Store zero authoritative engagement data in `localStorage` or `IndexedDB`; call `session.hydrate` on load/reload to rebuild UI state from SQLite.

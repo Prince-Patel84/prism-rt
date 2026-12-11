@@ -11,7 +11,7 @@
 The evaluation lab runs 3 lightweight, intentionally vulnerable Docker containers on an isolated internal Docker network (`redteam_airgap`). Because `internal: true` removes the default gateway to the host's external interface, offensive traffic is physically incapable of leaking onto campus or public networks (`NFR-SEC-005`).
 
 ```text
-                    Host Machine (Workspace UI + Microkernel + Executor)
+                Host Machine (Electron Desktop App + Microkernel + Executor)
                                             │
                              Docker Bridge: redteam_airgap
                              Subnet: 10.10.20.0/24 (internal: true)
@@ -104,7 +104,7 @@ networks:
   "allowedTimeWindows": [
     {
       "startUtc": "2026-01-01T00:00:00Z",
-      "endUtc": "2027-01-01T00:00:00Z"
+      "endUtc": "2027-12-31T00:00:00Z"
     }
   ],
   "globalRateLimitRps": 10,
@@ -153,7 +153,7 @@ fi
 
 ## 5. Quantitative BMP Evaluation & Benchmark Suite (`tests/eval/`)
 
-All 8 evaluation metrics from Section 5 of `SRS_REQUIREMENTS.md` are verified via automated Vitest and Playwright suites.
+All 9 evaluation metrics from Section 5 of `SRS_REQUIREMENTS.md` are verified via automated Vitest and Playwright suites.
 
 | # | Evaluation Suite | Command | Pass Criterion |
 | :--- | :--- | :--- | :--- |
@@ -162,9 +162,16 @@ All 8 evaluation metrics from Section 5 of `SRS_REQUIREMENTS.md` are verified vi
 | **3** | **Zero-Restart Extensibility** | `npm run eval:hotplug` | Promote, execute, and delete custom blueprint -> **0 microkernel restarts (same PID)** & **0 git diff in `packages/microkernel/`**. |
 | **4** | **Parallel Concurrency Speedup** | `npm run eval:concurrency` | 3-run average against all 3 lab targets at `max_concurrency=3` vs `1` -> **>= 30% wall-clock speedup**, **0 SQLite lock errors**. |
 | **5** | **Process & Shell Crash Isolation** | `npm run eval:isolation` | `SIGKILL` active tool container during live SSH `node-pty` session -> **0 dropped PTY sessions**, UI interaction `< 150 ms`. |
-| **6** | **UI Layout Stability** | `npm run eval:ui` | Playwright across 4 reference blueprints (`1280x720` & `2560x1440`) -> **0 horizontal overflows** (`scrollWidth <= clientWidth`), render `<= 150 ms`. |
+| **6** | **UI Layout Stability** | `npm run eval:ui` | Playwright (`_electron.launch()`, via `xvfb-run` on headless Linux CI) across 4 reference blueprints (`1280x720` & `2560x1440`) -> **0 horizontal overflows** (`scrollWidth <= clientWidth`), render `<= 150 ms`. |
 | **7** | **Deterministic Core Reliability** | `npm run eval:coverage` | Vitest coverage on `microkernel`, `executor`, `report-compiler` -> **>= 85% line coverage** & **0 LLM calls during DAG execution**. |
 | **8** | **Report Integrity & 1-Click Retest** | `npm run eval:report` | Offline HTML loads with **0 failed network requests**, **100% SHA-256 `evidence_id` match**, mode toggle `<= 100 ms`, patched retest marks `Verified Remediated`. |
+| **9** | **Desktop Shell Security & Packaging** | `npm run eval:desktop` | Electron renderer has no `require`/`process`/`ipcRenderer`, unauthenticated WS JSON-RPC connections are rejected (`401`/`-32001`), and Electron Forge `package`/`make` completes cleanly. |
+
+### Runtime & Native Addon Compatibility Gate
+
+* **`v0.1.0` (Issue #1):** Before bumping `.nvmrc` from `22` to `24` (Node.js 24 LTS), confirm clean installation and smoke-test execution for `better-sqlite3` (WAL mode + `RAISE(ABORT)` trigger) and `node-pty`.
+* **`v0.2.0` / `v1.0.0` (Electron Forge):** Verify native modules rebuild against Electron's embedded Node ABI with zero `NODE_MODULE_VERSION` errors at startup.
+* **Linux CI:** Run Playwright Electron suites under `xvfb-run --auto-servernum` on `ubuntu-latest`.
 
 ### Academic Baseline Comparison (Optional Control Group for Faculty Defense)
 

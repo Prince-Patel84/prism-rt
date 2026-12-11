@@ -12,8 +12,9 @@ Closes #
 
 ## PrismRT Architecture & Safety Checklist
 - [ ] Correct base branch selected (`develop` for daily work, `testing` for QA, `main` for releases)
-- [ ] Zero LLM calls inside `packages/executor`, `packages/blocks`, or `packages/report-compiler`
-- [ ] No unauthorized edits to `packages/microkernel`
-- [ ] No raw HTML/CSS UI generation and no raw CLI string concatenation
+- [ ] Zero LLM imports/calls outside `packages/orchestrator` (`CON-001`)
+- [ ] No unauthorized edits to `packages/microkernel` (`CON-002`)
+- [ ] Electron changes preserve `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`, and `packages/*` contains zero `electron` imports (`CON-008`)
+- [ ] No raw HTML/CSS UI generation from Builder LLM (Tailwind used only inside the 5 built-in UI blocks) and no raw CLI string concatenation (`CON-003`, `CON-005`)
 - [ ] Relevant `vitest` / `playwright` tests pass locally
 - [ ] Updated `docs/` if any schema, event, or requirement changed
