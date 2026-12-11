@@ -39,18 +39,40 @@ jobs:
           done
           echo "All 5 canonical spec files verified."
 
-      - name: Enforce CON-001 (Zero LLM imports in deterministic packages)
+      - name: Enforce CON-001 (Zero LLM imports outside packages/orchestrator)
         run: |
-          FORBIDDEN_PATTERN='from\s+["'\''](@google/genai|@google/generative-ai|openai|@anthropic-ai/sdk|ollama|langchain)'
-          for dir in packages/executor packages/blocks packages/report-compiler; do
+          FORBIDDEN_LLM='(from\s+|import\s*\(|require\s*\()["'\''](@google/genai|@google/generative-ai|openai|@anthropic-ai/sdk|ollama|langchain)'
+          for dir in packages/microkernel packages/executor packages/blocks packages/mcp-servers packages/report-compiler apps/desktop apps/workspace-ui; do
             if [ -d "$dir" ]; then
-              if grep -rnE "$FORBIDDEN_PATTERN" "$dir" --include="*.ts" --include="*.tsx" --include="*.js"; then
+              if grep -rnE "$FORBIDDEN_LLM" "$dir" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.mjs" --include="*.cjs"; then
                 echo "::error::CON-001 violation: LLM SDK import detected inside $dir"
                 exit 1
               fi
             fi
           done
-          echo "CON-001 check passed: zero LLM imports in deterministic packages."
+          echo "CON-001 check passed."
+
+      - name: Enforce CON-008 (Zero electron imports in headless packages/*)
+        run: |
+          FORBIDDEN_ELECTRON='(from\s+|import\s*\(|require\s*\()["'\'']electron(["'\'']|/)'
+          if [ -d "packages" ]; then
+            if grep -rnE "$FORBIDDEN_ELECTRON" packages --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.mjs" --include="*.cjs"; then
+              echo "::error::CON-008 violation: electron import detected inside packages/"
+              exit 1
+            fi
+          fi
+          echo "CON-008 check passed."
+
+      - name: Enforce CON-005 (No raw shell execution in packages/mcp-servers)
+        run: |
+          FORBIDDEN_EXEC='(child_process|cp)\.exec(Sync)?\s*\(|(^|[^a-zA-Z0-9_.])exec(Sync)?\s*\(|shell\s*:\s*true'
+          if [ -d "packages/mcp-servers" ]; then
+            if grep -rnE "$FORBIDDEN_EXEC" packages/mcp-servers --include="*.ts" --include="*.js" --include="*.mjs" --include="*.cjs"; then
+              echo "::error::CON-005 violation: use execFile with shell: false inside packages/mcp-servers/"
+              exit 1
+            fi
+          fi
+          echo "CON-005 check passed."
 
   typecheck:
     name: typecheck

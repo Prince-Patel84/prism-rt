@@ -27,3 +27,13 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Electron & Electron Forge
+out/
+.webpack/
+.vite/
+*.asar
+
+# Playwright Reports & Traces
+playwright-report/
+test-results/
