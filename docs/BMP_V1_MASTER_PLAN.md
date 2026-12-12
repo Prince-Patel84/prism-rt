@@ -119,8 +119,8 @@ prism-rt/
 ├── packages/
 │   ├── schemas/                     # Shared Zod v3 contracts & TS types (Single source of truth)
 │   ├── microkernel/                 # IMMUTABLE CORE: ScopeGate, ProcessGovernor, TaintEngine, EventBus, SQLite Ledgers
-│   ├── executor/                    # Deterministic DAG Executor, dockerode workers, MCP clients, node-pty Mux, WS RPC server
-│   ├── blocks/                      # Backend & Control Block runtimes + Output Distillation
+│   ├── executor/                    # Deterministic DAG Executor, dockerode workers, MCP clients, node-pty Mux, WS RPC server, Output Distillation
+│   ├── blocks/                      # Backend & Control Block runtimes
 │   ├── mcp-servers/                 # Versioned MCP v1.0 adapters (nmap-mcp, hydra-mcp) via execFile (shell: false)
 │   ├── orchestrator/                # ONLY package permitted to import LLM SDKs (Planner + Builder + LLMProvider)
 │   └── report-compiler/             # Zero-LLM Stage 2 compiler (6 Report Blocks -> Offline 3-Mode HTML + Markdown)
@@ -198,10 +198,10 @@ prism-rt/
 * **Track B (`@Vishwa7399`):** `/packages/blocks/`, `/packages/orchestrator/`, `/packages/report-compiler/`, `/apps/workspace-ui/`, `/blueprints/`, `/concepts/`
 
 ### 6 Custom Module Labels
-* **`pkg:schemas`** (`#5319E7`) — **Shared (dual review)** — Zod v3 contracts, JSON-RPC 2.0 / Preload schemas
-* **`pkg:desktop`** (`#006B75`) — **Shared (dual review; Track B scaffolds)** — Electron Main Process, Preload bridge & Electron Forge packaging
-* **`pkg:microkernel`** (`#B60205`) — **Track A (dual review)** — `ScopeGate`, Process Governor, `TaintEngine`, `EventBus`, SQLite DDL & Ledgers
-* **`pkg:executor`** (`#D93F0B`) — **Track A** — DAG Executor, `dockerode` workers, MCP adapters, `node-pty` Mux, WS JSON-RPC server
+* **`pkg:schemas`** (`#5319E7`) — **Track B (dual review on `main`)** — Zod v3 contracts, JSON-RPC 2.0 / Preload schemas
+* **`pkg:desktop`** (`#006B75`) — **Track A (dual review on `main`)** — Electron Main Process, Preload bridge & Electron Forge packaging
+* **`pkg:microkernel`** (`#B60205`) — **Track A (dual review on `main`)** — `ScopeGate`, Process Governor, `TaintEngine`, `EventBus`, SQLite DDL & Ledgers
+* **`pkg:executor`** (`#D93F0B`) — **Track A** — DAG Executor, `dockerode` workers, MCP adapters, `node-pty` Mux, WS JSON-RPC server, Output Distillation
 * **`lab-eval`** (`#1D76DB`) — **Track A** — Air-gapped 3-container Docker lab & 9 quantitative evaluation suites
 * **`pkg:ui-blocks`** (`#0E8A16`) — **Track B** — `apps/workspace-ui` (5 UI Blocks, Zustand, `xterm.js`), `packages/blocks` (9 Backend/Control blocks), `packages/orchestrator`, `packages/report-compiler`, `blueprints/library/`, `concepts/`
 * Plus default labels: `bug`, `documentation`
@@ -282,7 +282,7 @@ Monorepo Scaffold (apps/desktop placeholder + Node 24 compat check)
 *Goal: Complete the core microkernel so it freezes, wrap the UI in a hardened Electron window, and run hardcoded reference blueprints end-to-end—**still zero LLMs**.*
 
 * [ ] **[Track A + Dual Review / `pkg:microkernel`]** Implement Two-Layer `ScopeGate` (L3/L4 egress + Resolve-Validate-Pin DNS + L7 proxy/path exclusions), `EventBus` (incl. `onHostDegraded`), `TaintEngine` (transitive `SECRET_TAINT` propagation), `UNTRUSTED` delimiter sanitizer, and `ProcessGovernor` (`depth = 1`, concurrency cap, TTL reaping). Freeze `packages/microkernel/` once core unit tests pass.
-* [ ] **[Track B + Dual Review / `pkg:desktop`]** Scaffold `apps/desktop` (Electron Main Process, Preload `window.prismBridge` with `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true`, `sandbox: true`, per-launch ≥ 256-bit CSPRNG session token, and Electron Forge dev runner + native rebuild config).
+* [ ] **[Track A + Dual Review / `pkg:desktop`]** Scaffold `apps/desktop` (Electron Main Process, Preload `window.prismBridge` with `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true`, `sandbox: true`, per-launch ≥ 256-bit CSPRNG session token, and Electron Forge dev runner + native rebuild config).
 * [ ] **[Track B / `pkg:ui-blocks`]** Scaffold `apps/workspace-ui` (React 19 + Vite + Tailwind CSS + Zustand hydrated via `session.hydrate`) and build the **5 pre-built UI Blocks** (`SplitPane`, `DataTable`, `InspectorCard`, `LiveTerminal` shell, `ApprovalBanner`).
 * [ ] **[Track A / `pkg:executor`]** Implement basic Deterministic DAG Executor (Zod, socket types, acyclicity, taint check, topological sort) and authenticated loopback **WebSocket + JSON-RPC 2.0** server (plus optional Express.js only if HTTP artifact endpoints are needed).
 * [ ] **[Track B / `pkg:ui-blocks`]** Implement native runtime blocks in `packages/blocks` (`HTTPClient`, `DataExtractor`, `CredVault`, `ScopeGate`, `Iterator`, `ConditionFilter`, `ApprovalGate`) and author Reference Blueprints #1 and #2 (`shadow-api-discoverer`, `token-harvester`) in `blueprints/library/`.
@@ -304,11 +304,10 @@ Monorepo Scaffold (apps/desktop placeholder + Node 24 compat check)
 ### Milestone 4: `v0.4.0 — 2-LLM Orchestrator & Approval UX` *(Weeks 9–10 / 11)*
 *Goal: Add the AI planning layer with strict guardrails, refusal fallbacks, hot-plug blueprint lifecycle, and Playwright Electron E2E checks.*
 
-* [ ] **[Track A / `pkg:executor`]** Add engine-side branch pause/cancel, approval-gate batch hooks, zero-restart blueprint catalog hot-reload trigger, and Multi-Day Engagement Snapshots.
-* [ ] **[Track B / `pkg:ui-blocks`]** Build Output Distillation Engine in `packages/blocks/` (raw stdout/stderr to disk, ≤ 4,000-token Zod summaries + `artifact_path` to LLMs).
+* [ ] **[Track A / `pkg:executor`]** Build Output Distillation Engine in `packages/executor/` (raw stdout/stderr to `evidence/` disk, ≤ 4,000-token Zod summaries + `artifact_path` to LLMs), engine-side branch pause/cancel, approval-gate batch hooks, zero-restart blueprint catalog hot-reload trigger, and Multi-Day Engagement Snapshots.
 * [ ] **[Track B / `pkg:ui-blocks`]** Implement `LLMProvider` abstraction in `packages/orchestrator/` with independent Planner/Builder slots supporting `mock`, `ollama`, `gemini`, `openai`, and `anthropic` (+ optional `OPENAI_BASE_URL` for OpenRouter/vLLM), structured JSON outputs via `zod-to-json-schema`, Planner + Builder pipeline with Structured Blackboard ID handoffs, Discovery-Driven Lazy Tool Loading (5–8 blocks max), **2-retry Rebuild Circuit Breaker**, `ProviderRefusalError` fallback routing, prompt caching, SQLite token logging, and optional `MAX_SESSION_TOKENS` cap.
 * [ ] **[Track B / `pkg:ui-blocks`]** Implement Intent-Level Approval Batching in `ApprovalBanner`, Ephemeral Blueprint auto-delete lifecycle, and 1-Click Promote / Clean Delete.
-* [ ] **[Track B / `pkg:ui-blocks`]** Add **Playwright** E2E tests (`_electron.launch()`, run under `xvfb-run --auto-servernum` on Linux CI) covering `eval:ui` (zero overflow across all 4 reference blueprints at `1280x720` & `2560x1440`) and renderer security assertions.
+* [ ] **[Track A + B / `lab-eval`]** Add **Playwright** E2E tests (`_electron.launch()`, run under `xvfb-run --auto-servernum` on Linux CI) covering `eval:desktop` renderer security assertions (Track A) and `eval:ui` zero-overflow across all 4 reference blueprints at `1280x720` & `2560x1440` (Track B).
 * [ ] **[Definition of Done]** `eval:hotplug` = 0 kernel restarts & 0 diff in `packages/microkernel/`; unit tests verify 2-retry breaker and refusal fallback via `MockLLMProvider`; all 4 blueprints pass `eval:ui`. Tag **`v0.4.0`**.
 
 ---
@@ -318,7 +317,7 @@ Monorepo Scaffold (apps/desktop placeholder + Node 24 compat check)
 
 * [ ] **[Track A / `pkg:executor`]** Build Passive Evidence disk persistence (`evidence/` + SHA-256 hashes) and **1-Click Deterministic Retesting** replay flow against `target-pivot` (`PATCHED_MODE=true`).
 * [ ] **[Track B / `pkg:ui-blocks`]** Build Stage 1 Storyteller Blueprint validator (`packages/orchestrator/`) referencing strictly verified `evidenceId` keys, and Stage 2 Deterministic Report Compiler (`packages/report-compiler/`: 6 Report Blocks, reusable `concepts/*.yaml`, bundled offline `asciinema-player`, 3-Mode Interactive HTML + Markdown), wired to Electron's native Save dialog (`window.prismBridge.showSaveReportDialog`).
-* [ ] **[Track B + Dual Review / `pkg:desktop`]** Configure **Electron Forge** makers to package cross-platform desktop installers (`npm run package --workspace=apps/desktop` & `npm run make --workspace=apps/desktop`) with zero `NODE_MODULE_VERSION` mismatches.
+* [ ] **[Track A + Dual Review / `pkg:desktop`]** Configure **Electron Forge** makers to package cross-platform desktop installers (`npm run package --workspace=apps/desktop` & `npm run make --workspace=apps/desktop`) with zero `NODE_MODULE_VERSION` mismatches.
 * [ ] **[Track A + B / `lab-eval`]** Run all **9** Section 5 evaluation suites from `docs/LAB_AND_EVALUATION.md` (`eval:scopegate`, `eval:taint`, `eval:hotplug`, `eval:concurrency`, `eval:isolation`, `eval:ui`, `eval:coverage` ≥ 85%, `eval:report`, `eval:desktop`), plus optional naive LLM baseline comparison.
 * [ ] **[Shared / `documentation`]** Finalize `README.md`, demo script, backup demo video, and defense report/slides.
 * [ ] **[Definition of Done]** All 9 BMP metrics green inside the packaged desktop app, zero open `MUST` bugs, promoted `develop` → `testing` → `main`, and tagged **`v1.0.0`**.
@@ -367,10 +366,10 @@ BUILDER_MODEL=gemini-3.1-flash-lite
 See `docs/LEARNING_ROADMAP.md` for curated YouTube tutorials. Learn only what the active milestone requires:
 
 * **Before `v0.1.0`:** Phase 1 (#1–#5: Async JS, TypeScript strict, Node.js, Zod v3, Vitest) + Track A adds SQLite triggers (#6) and Docker Compose (#7).
-* **Before `v0.2.0`:** WebSockets & JSON-RPC 2.0 (#8) + Track B adds React 19 (#11), Tailwind CSS (#12), Zustand (#13), and Electron / Preload / Context Bridge (#14).
+* **Before `v0.2.0`:** WebSockets & JSON-RPC 2.0 (#8) + Track A adds Electron / Preload / Context Bridge (#14); Track B adds React 19 (#11), Tailwind CSS (#12), and Zustand (#13).
 * **Before `v0.3.0`:** Track A adds `dockerode` (#9), MCP (#10), and `node-pty` (#15); Track B adds `xterm.js` (#15).
-* **Before `v0.4.0`:** Track B adds Playwright for Electron (`_electron.launch()`) (#16).
-* **Before `v1.0.0`:** Track B adds Electron Forge packaging & native addon rebuilding (#17).
+* **Before `v0.4.0`:** Track A + Track B add Playwright for Electron (`_electron.launch()`) (#16).
+* **Before `v1.0.0`:** Track A adds Electron Forge packaging & native addon rebuilding (#17).
 
 ---
 

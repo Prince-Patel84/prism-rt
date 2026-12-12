@@ -47,8 +47,8 @@ prism-rt/
 ├── packages/
 │   ├── schemas/             # Shared Zod contracts (Blueprints, Events, Blackboard, MCP v1.0, JSON-RPC, Reports)
 │   ├── microkernel/         # IMMUTABLE CORE (ScopeGate, ProcessGovernor, TaintEngine, EventBus, Ledgers)
-│   ├── executor/            # Deterministic DAG Executor (zero LLM) + Docker Worker Manager + PTY Mux
-│   ├── blocks/              # Backend & Control block runtimes + Output Distillation
+│   ├── executor/            # Deterministic DAG Executor (zero LLM) + Docker Worker Manager + PTY Mux + Output Distillation
+│   ├── blocks/              # Backend & Control block runtimes
 │   ├── mcp-servers/         # Versioned MCP v1.0 adapters (nmap-mcp, hydra-mcp) using execFile
 │   ├── orchestrator/        # 2-LLM Orchestrator (Planner + Builder), Lazy Loader, Provider Layer
 │   └── report-compiler/     # Zero-LLM Stage 2 Compiler (6 Report Blocks -> Offline HTML + Markdown)

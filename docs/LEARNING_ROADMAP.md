@@ -5,8 +5,8 @@ This guide is designed for developers starting with **basic JavaScript**. If you
 > **How to use this with your teammate:**
 >
 > * **Phase 1 (Shared Foundation):** **Both** of you should complete this first. It unlocks `packages/schemas` and lets you review each other's Pull Requests.
-> * **Phase 2 (Track A — Core Engine & Lab):** Focus here if you own `packages/microkernel`, `packages/executor`, `packages/mcp-servers`, and `lab/`.
-> * **Phase 3 (Track B — Electron Desktop Shell, UI & Testing):** Focus here if you own `apps/desktop`, `apps/workspace-ui`, `packages/blocks`, `packages/orchestrator`, and `packages/report-compiler`.
+> * **Phase 2 (Track A — Core Engine, Desktop Shell & Lab):** Focus here if you own `packages/microkernel`, `packages/executor`, `packages/mcp-servers`, `apps/desktop`, and `lab/`.
+> * **Phase 3 (Track B — UI, Blocks, AI & Reporting):** Focus here if you own `apps/workspace-ui`, `packages/blocks`, `packages/orchestrator`, and `packages/report-compiler`.
 
 ---
 
@@ -204,7 +204,7 @@ You don't need full courses for these—just understand what each term means whe
 ## Recommended Study Strategy (So You Don't Get Stuck in "Tutorial Hell")
 
 1. **Right now (`v0.1.0`):** Only watch **Phase 1 (Sections 1–5)** (~4–5 hours total). Track A adds **SQLite (#6)** and **Docker Compose (#7)** right before the SQLite DDL and Docker Lab tasks. That is everything you need to start coding.
-2. **Weeks 4–6 (`v0.2.0`):** Watch **WebSockets (#8)**, plus Track B watches **React (#11)**, **Tailwind (#12)**, **Zustand (#13)**, and **Electron (#14)**.
+2. **Weeks 4–6 (`v0.2.0`):** Watch **WebSockets (#8)**; Track A adds **Electron (#14)** and Track B adds **React (#11)**, **Tailwind (#12)**, and **Zustand (#13)**.
 3. **Weeks 7–9 (`v0.3.0`):** Track A watches **`dockerode` (#9)**, **MCP (#10)**, and the `node-pty` side of **#15**; Track B watches the `xterm.js` side of **#15**.
-4. **Weeks 10–14 (`v0.4.0`–`v1.0.0`):** Track B watches **Playwright (#16)** right before E2E tests and **Electron Forge (#17)** right before final packaging.
+4. **Weeks 10–14 (`v0.4.0`–`v1.0.0`):** Both watch **Playwright (#16)** right before E2E tests, and Track A watches **Electron Forge (#17)** right before final packaging.
 5. **Use Antigravity as a tutor, not just a code writer:** Whenever Antigravity generates a file, highlight any block you don't recognize and ask: *"Explain this function line by line like I only know basic JavaScript."* Never merge a PR you cannot explain to your teammate.
