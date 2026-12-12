@@ -14,7 +14,7 @@
 
 Every pull request, generated file, and refactor **MUST** obey these hard rules:
 
-1. **Full-Stack TypeScript Strictness:** Target Node.js 24 LTS + TypeScript (`strict: true`); keep `.nvmrc` at `22` until `better-sqlite3` and `node-pty` pass Node 24 checks in Issue #1. Never introduce Python, Go, or shell-script runtimes for core packages.
+1. **Full-Stack TypeScript Strictness:** Target Node.js 24 LTS + TypeScript (`strict: true`); keep `.nvmrc` at `22` until `better-sqlite3` and `node-pty` pass Node 24 checks in the Monorepo Scaffold task. Never introduce Python, Go, or shell-script runtimes for core packages.
 2. **Zero LLM in Execution (`CON-001`):** Never import LLM SDKs, OpenAI/Gemini/Claude/Ollama clients, or prompt builders inside `packages/microkernel/`, `packages/executor/`, `packages/blocks/`, `packages/mcp-servers/`, `packages/report-compiler/`, `apps/desktop/`, or `apps/workspace-ui/`.
 3. **Immutable Microkernel (`CON-002`):** Once `packages/microkernel/` passes its core unit tests (`ScopeGate`, `EventBus`, `TaintEngine`, `UNTRUSTED` delimiter sanitizer, `ProcessGovernor`, and Ledgers), treat it as frozen. Blueprint promotions, new blocks, and new MCP adapters must require **0 edits** to `packages/microkernel/`.
 4. **Contract-First Zod Schemas (`NFR-MNT-003`):** Define all DTOs, events, and blueprint contracts in `packages/schemas/` first. Validate all cross-module inputs at runtime with Zod.

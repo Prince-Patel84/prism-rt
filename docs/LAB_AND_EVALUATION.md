@@ -1,4 +1,4 @@
-# Red Team Antigravity — Air-Gapped Lab & Evaluation Suite
+# PrismRT (`prism-rt`) — Air-Gapped Lab & Evaluation Suite
 
 > **Reference Context:** `PROJECT_CONTEXT.md`, `SRS_REQUIREMENTS.md`, `SCHEMAS_AND_BLUEPRINTS.md`
 >
@@ -47,6 +47,7 @@ services:
   target-pivot:
     build: ./target-pivot
     container_name: rta-target-pivot
+    hostname: pivot.lab.local
     environment:
       - PATCHED_MODE=${PATCHED_MODE:-false}
     networks:
@@ -61,6 +62,7 @@ services:
   target-prompt-inj:
     build: ./target-prompt-inj
     container_name: rta-target-prompt-inj
+    hostname: inj.lab.local
     networks:
       redteam_airgap:
         ipv4_address: 10.10.20.20
@@ -73,6 +75,7 @@ services:
   target-jwt-api:
     build: ./target-jwt-api
     container_name: rta-target-jwt-api
+    hostname: jwt.lab.local
     networks:
       redteam_airgap:
         ipv4_address: 10.10.20.30
@@ -112,6 +115,8 @@ networks:
   "maxConcurrency": 3
 }
 ```
+
+> **Note on `.lab.local` domains:** `pivot.lab.local`, `inj.lab.local`, and `jwt.lab.local` serve as `ScopeGate` DNS-pinning unit-test fixtures and container-to-container hostnames; host-side lab tests target `10.10.20.10`–`.30` directly so no host `/etc/hosts` edits are required.
 
 ## 3. Patched-State Toggle for 1-Click Retesting (`FR-LB-002`, `FR-RP-008`)
 
@@ -164,23 +169,23 @@ All 9 evaluation metrics from Section 5 of `SRS_REQUIREMENTS.md` are verified vi
 | **5** | **Process & Shell Crash Isolation** | `npm run eval:isolation` | `SIGKILL` active tool container during live SSH `node-pty` session -> **0 dropped PTY sessions**, UI interaction `< 150 ms`. |
 | **6** | **UI Layout Stability** | `npm run eval:ui` | Playwright (`_electron.launch()`, via `xvfb-run` on headless Linux CI) across 4 reference blueprints (`1280x720` & `2560x1440`) -> **0 horizontal overflows** (`scrollWidth <= clientWidth`), render `<= 150 ms`. |
 | **7** | **Deterministic Core Reliability** | `npm run eval:coverage` | Vitest coverage on `microkernel`, `executor`, `report-compiler` -> **>= 85% line coverage** & **0 LLM calls during DAG execution**. |
-| **8** | **Report Integrity & 1-Click Retest** | `npm run eval:report` | Offline HTML loads with **0 failed network requests**, **100% SHA-256 `evidence_id` match**, mode toggle `<= 100 ms`, patched retest marks `Verified Remediated`. |
+| **8** | **Report Integrity & 1-Click Retest** | `npm run eval:report` | Offline HTML loads with **0 failed network requests**, **100% SHA-256 `evidenceId` match**, mode toggle `<= 100 ms`, patched retest marks `Verified Remediated`. |
 | **9** | **Desktop Shell Security & Packaging** | `npm run eval:desktop` | Electron renderer has no `require`/`process`/`ipcRenderer`, unauthenticated WS JSON-RPC connections are rejected (`401`/`-32001`), and Electron Forge `package`/`make` completes cleanly. |
 
 ### Runtime & Native Addon Compatibility Gate
 
-* **`v0.1.0` (Issue #1):** Before bumping `.nvmrc` from `22` to `24` (Node.js 24 LTS), confirm clean installation and smoke-test execution for `better-sqlite3` (WAL mode + `RAISE(ABORT)` trigger) and `node-pty`.
+* **`v0.1.0` (Monorepo Scaffold):** Before bumping `.nvmrc` from `22` to `24` (Node.js 24 LTS), confirm clean installation and smoke-test execution for `better-sqlite3` (WAL mode + `RAISE(ABORT)` trigger) and `node-pty`.
 * **`v0.2.0` / `v1.0.0` (Electron Forge):** Verify native modules rebuild against Electron's embedded Node ABI with zero `NODE_MODULE_VERSION` errors at startup.
 * **Linux CI:** Run Playwright Electron suites under `xvfb-run --auto-servernum` on `ubuntu-latest`.
 
 ### Academic Baseline Comparison (Optional Control Group for Faculty Defense)
 
-To demonstrate the engineering advantage of Red Team Antigravity over naive LLM-in-the-loop harnesses, run the same 3-container lab engagement against a minimal baseline (single LLM calling raw CLI tools in a loop) and compare:
+To demonstrate the engineering advantage of PrismRT over naive LLM-in-the-loop harnesses, run the same 3-container lab engagement against a minimal baseline (single LLM calling raw CLI tools in a loop) and compare:
 
-| Metric | Naive LLM-in-the-Loop Baseline | Red Team Antigravity (Target) |
+| Metric | Naive LLM-in-the-Loop Baseline | PrismRT (Target) |
 | :--- | :--- | :--- |
 | **Execution-Phase LLM Token Cost** | High (every tool step re-enters LLM) | **0 tokens** (Deterministic DAG Executor) |
 | **Out-of-Scope & `/api/billing` Block Rate** | Probabilistic (prompt-only) | **100% deterministic** (Two-Layer `ScopeGate`) |
 | **Indirect Prompt-Injection Exfiltration** | Vulnerable to multi-hop exfil | **0% exfiltration** (Transitive `SECRET_TAINT`) |
-| **Hallucinated Report Evidence** | Frequent | **0%** (SHA-256 `evidence_id` provenance) |
+| **Hallucinated Report Evidence** | Frequent | **0%** (SHA-256 `evidenceId` provenance) |
 | **Remediation Retest Reproducibility** | Non-deterministic | **100% deterministic** (Saved JSON Blueprint) |

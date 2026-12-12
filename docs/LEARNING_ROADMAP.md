@@ -33,7 +33,7 @@ Because `prism-rt` manages Docker containers (`dockerode`), network scans, WebSo
   * *Hindi deep-dive:* [TypeScript Course in 1 Shot in Hindi (Chai aur Code — 4h 37m)](http://www.youtube.com/watch?v=kvP6hDXWy88)
 
 ### 3. Node.js (Runtime & Backend Basics)
-Node.js runs our local core engine (targeting **Node.js 24 LTS**, after native-addon compatibility checks in Issue #1) completely headless so it works inside Electron and plain Vitest.
+Node.js runs our local core engine (targeting **Node.js 24 LTS**, after native-addon compatibility checks in the Monorepo Scaffold task) completely headless so it works inside Electron and plain Vitest.
 
 * **Concepts to master:** `package.json` & npm workspaces, `fs` (file system), `path`, environment variables (`.env`), streams, and `child_process`. *(Optional: basic **Express.js** routing if we enable loopback HTTP artifact downloads.)*
 * **Where it appears in `prism-rt`:** Root monorepo, `packages/executor`, `packages/microkernel`, and `packages/mcp-servers`.
@@ -64,7 +64,7 @@ Your GitHub Actions CI runs `npm test` on every Pull Request. Knowing Vitest let
 
 ## Phase 2: Track A — Core Engine, Sandboxes & Lab
 
-### 6. SQLite & Relational Databases — *Before `v0.1.0` (Issue #3)*
+### 6. SQLite & Relational Databases — *Before `v0.1.0` (SQLite DDL)*
 `prism-rt` uses a single local SQLite database (`better-sqlite3` in WAL mode) as its **Attack Knowledge Graph (Blackboard)** and **Append-Only Ledger**.
 
 * **Concepts to master:** `CREATE TABLE`, `PRIMARY KEY`, `FOREIGN KEY`, `INSERT`, `SELECT`, `UPDATE`, `JOIN`, **SQL Triggers** (`BEFORE UPDATE` / `BEFORE DELETE` → `RAISE(ABORT)`), and **WAL (Write-Ahead Logging)** mode.
@@ -74,7 +74,7 @@ Your GitHub Actions CI runs `npm test` on every Pull Request. Knowing Vitest let
   * [SQLite Tutorial for Beginners in 1 Hour (TutorialBrain — 1h 1m)](http://www.youtube.com/watch?v=GMHK-0TKRVk)
   * *Hindi option:* [Complete SQLite Tutorial in Hindi (Satyarth Programming Hub — 1h 24m)](http://www.youtube.com/watch?v=cfAadV5K1vE)
 
-### 7. Docker & Docker Compose — *Before `v0.1.0` (Issue #4)*
+### 7. Docker & Docker Compose — *Before `v0.1.0` (Docker Lab)*
 Your vulnerable target lab (`10.10.20.0/24`) and your disposable tool worker sandboxes run inside Docker containers with zero internet egress.
 
 * **Concepts to master:** `Dockerfile`, Images vs Containers, `docker-compose.yml`, Bridge Networks & Subnets, Port Mapping, Volumes, and `internal: true` (air-gapped networks).
@@ -119,10 +119,10 @@ Instead of letting AI agents type raw shell commands, `prism-rt` wraps `nmap` an
 ## Phase 3: Track B — Electron Desktop Shell, UI & Testing
 
 ### 11. React 19 + Vite with TypeScript — *Before `v0.2.0`*
-Your "Glass-Box" renderer (`apps/workspace-ui`) and its 5 pre-built UI blocks (`SplitPane`, `DataTable`, `InspectorCard`, `LiveTerminal`, `ApprovalBanner`—part of the 14-block total catalog) are built with React 19, Vite, and TypeScript.
+Your "Glass-Box" renderer (`apps/workspace-ui`) and its 5 pre-built UI blocks (`SplitPane`, `DataTable`, `InspectorCard`, `LiveTerminal`, `ApprovalBanner`) are built with React 19, Vite, and TypeScript.
 
 * **Concepts to master:** Components, typed Props, `useState`, `useEffect`, conditional rendering, rendering lists (`.map()`), event handling, and Vite dev/build basics.
-* **Where it appears in `prism-rt`:** `apps/workspace-ui` *(while `packages/blocks` holds the 5 backend security and 4 control block runtimes)*.
+* **Where it appears in `prism-rt`:** `apps/workspace-ui` *(while `packages/blocks` holds the backend security and control block runtimes)*.
 * **YouTube Tutorials:**
   * [TypeScript in React - Full Tutorial (freeCodeCamp.org — 52m)](http://www.youtube.com/watch?v=aJP1AbZSqz8)
   * [React & TypeScript - Course for Beginners (freeCodeCamp.org — 1h 33m)](http://www.youtube.com/watch?v=FJDVKeh7RJI)
@@ -197,13 +197,13 @@ You don't need full courses for these—just understand what each term means whe
 3. **Electron Security Boundary (`apps/desktop`):** Never trust the renderer process with raw OS access. Keeping `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true` (`CON-008`) ensures even if a UI block ever rendered untrusted content, it cannot reach Node.js, SQLite, Docker, or your API keys.
 4. **CSWSH & Per-Launch Session Token:** Because the local engine listens on a loopback WebSocket (`ws://127.0.0.1:<port>/rpc`), Electron generates a random 256-bit token at startup and hands it to React via `window.prismBridge`. Any random website open in Chrome that tries to connect to your localhost port gets rejected immediately.
 5. **Transitive Taint Tracking (`SECRET_TAINT`):** Any DAG edge reading from `CredVault(query)` carries a `SECRET_TAINT` label transitively through intermediate nodes (such as `DataExtractor`) and **blocks** outbound network sinks before execution unless authorized via a red-alert `ApprovalGate` (`redAlertApproval: true`) showing the exact destination and payload. *(Target-derived input is separately wrapped in `UNTRUSTED` prompt delimiters.)*
-6. **Native Addon ABI:** Packages like `better-sqlite3` and `node-pty` compile C++ code for a specific Node.js version. That's why we verify Node 24 compatibility in Issue #1 and let Electron Forge rebuild them for Electron's embedded Node version starting in `v0.2.0`.
+6. **Native Addon ABI:** Packages like `better-sqlite3` and `node-pty` compile C++ code for a specific Node.js version. That's why we verify Node 24 compatibility in the Monorepo Scaffold task and let Electron Forge rebuild them for Electron's embedded Node version starting in `v0.2.0`.
 
 ---
 
 ## Recommended Study Strategy (So You Don't Get Stuck in "Tutorial Hell")
 
-1. **Right now (`v0.1.0`):** Only watch **Phase 1 (Sections 1–5)** (~4–5 hours total). Track A adds **SQLite (#6)** and **Docker Compose (#7)** right before Issues #3 and #4. That is everything you need to start coding.
+1. **Right now (`v0.1.0`):** Only watch **Phase 1 (Sections 1–5)** (~4–5 hours total). Track A adds **SQLite (#6)** and **Docker Compose (#7)** right before the SQLite DDL and Docker Lab tasks. That is everything you need to start coding.
 2. **Weeks 4–6 (`v0.2.0`):** Watch **WebSockets (#8)**, plus Track B watches **React (#11)**, **Tailwind (#12)**, **Zustand (#13)**, and **Electron (#14)**.
 3. **Weeks 7–9 (`v0.3.0`):** Track A watches **`dockerode` (#9)**, **MCP (#10)**, and the `node-pty` side of **#15**; Track B watches the `xterm.js` side of **#15**.
 4. **Weeks 10–14 (`v0.4.0`–`v1.0.0`):** Track B watches **Playwright (#16)** right before E2E tests and **Electron Forge (#17)** right before final packaging.

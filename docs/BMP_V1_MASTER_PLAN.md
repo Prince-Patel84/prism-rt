@@ -3,13 +3,13 @@
 > **Purpose of this file:** Single source of truth for **where `prism-rt` stands**, **how it is built**, and **every step required to reach `v1.0.0`**. If you start a new chat, switch laptops, or open this repository in **Antigravity** (either teammate), read this file alongside the 5 canonical specification files to resume immediately with zero lost context.
 
 * **Repository:** `Prince-Patel84/prism-rt` *(uses **SHA-256** 64-character Git commit hashes)*
-* **Runtime:** Node.js **`24` LTS (preferred)**, pending Issue #1 native-addon compatibility checks for `better-sqlite3` and `node-pty` *(currently `22` in `.nvmrc`)* | GitHub Actions Runners: Node `24` (`@v7` actions)
+* **Runtime:** Node.js **`24` LTS (preferred)**, pending Monorepo Scaffold native-addon compatibility checks for `better-sqlite3` and `node-pty` *(currently `22` in `.nvmrc`)* | GitHub Actions Runners: reads `.nvmrc` (currently Node `22`; bumps to `24` after compat check)
 * **Schema Standard:** Zod v3 (`zod@^3.24.0`, 2-argument `z.record(z.string(), z.unknown())`) + `zod-to-json-schema`
 * **Product Format:** Cross-platform, local-first desktop application (**Electron** + **Electron Forge**) — sandboxed React 19 + Vite + Tailwind CSS + Zustand renderer, Electron Main Process + Preload (`window.prismBridge`), headless local Node.js engine, SQLite (`better-sqlite3` WAL mode), and Docker (`dockerode`)
 * **Project Board:** `PrismRT BMP v1` (GitHub Projects)
 * **Current SDLC Phase:** End of Sprint 0 → Entering **Phase 4: Implementation (`v0.1.0`)**
-* **Immediate Next Step:** **Issue #1 — `Scaffold TypeScript monorepo & Vitest workspace`** *(includes `apps/desktop/` placeholder & Node 24 LTS native-addon check)*
-* **Last Updated:** December 11, 2026
+* **Immediate Next Step:** **Monorepo Scaffold — `Scaffold TypeScript monorepo & Vitest workspace`** *(includes `apps/desktop/` placeholder & Node 24 LTS native-addon check)*
+* **Last Updated:** December 12, 2026
 
 ---
 
@@ -23,7 +23,7 @@ These 5 files (root `AGENTS.md` + 4 files inside `docs/`) govern all technical d
 4. `docs/SCHEMAS_AND_BLUEPRINTS.md` — Zod v3 contracts, SQLite DDL/triggers, MCP v1.0 schemas, 4 reference blueprints, `concepts/*.yaml`, and Section 6 JSON-RPC 2.0 / Preload / Zustand contracts.
 5. `docs/LAB_AND_EVALUATION.md` — Air-gapped 3-container Docker lab (`10.10.20.0/24`, `roe-lab.json` valid through `2027-12-31T00:00:00Z`), 10 prompt-injection fixtures, and all **9** quantitative BMP evaluation suites.
 
-*(Note: Companion working titles inside older headers may say "Red Team Antigravity"; the official repository name is **`prism-rt` / PrismRT**.)*
+*(The official project and repository name is **`prism-rt` / PrismRT**.)*
 
 ---
 
@@ -65,7 +65,7 @@ These 5 files (root `AGENTS.md` + 4 files inside `docs/`) govern all technical d
 |  |         (2-Retry Breaker +      |   |   (claim_status locks, node-pty) |  |
 |  |          Refusal Fallback)      |   |          |                       |  |
 |  +---------------------------------+   |          v                       |  |
-|                  ^                     |  [9 Backend/Control Blocks +     |  |
+|                  ^                     |  [Backend/Control Blocks +       |  |
 |                  | Distilled Deltas    |   MCP Client Adapters]           |  |
 |                  | (UNTRUSTED tags,    +----------+-----------------------+  |
 |                  |  <= 4,000 tokens)              | Tool Call Intent         |
@@ -120,17 +120,17 @@ prism-rt/
 │   ├── schemas/                     # Shared Zod v3 contracts & TS types (Single source of truth)
 │   ├── microkernel/                 # IMMUTABLE CORE: ScopeGate, ProcessGovernor, TaintEngine, EventBus, SQLite Ledgers
 │   ├── executor/                    # Deterministic DAG Executor, dockerode workers, MCP clients, node-pty Mux, WS RPC server
-│   ├── blocks/                      # 9 Backend/Control Block runtimes (5 Backend + 4 Control) + Output Distillation
+│   ├── blocks/                      # Backend & Control Block runtimes + Output Distillation
 │   ├── mcp-servers/                 # Versioned MCP v1.0 adapters (nmap-mcp, hydra-mcp) via execFile (shell: false)
 │   ├── orchestrator/                # ONLY package permitted to import LLM SDKs (Planner + Builder + LLMProvider)
 │   └── report-compiler/             # Zero-LLM Stage 2 compiler (6 Report Blocks -> Offline 3-Mode HTML + Markdown)
 ├── .env.example                     # Split Planner/Builder provider placeholders (default: mock)
 ├── .gitignore                       # Ignores node_modules, .env, *.db*, *.cast, out/, .vite/, *.asar, playwright reports
-├── .nvmrc                           # Currently 22 (bump to 24 in Issue #1 only after native-addon compat check)
+├── .nvmrc                           # Currently 22 (bump to 24 in Monorepo Scaffold only after native-addon compat check)
 ├── AGENTS.md                        # Canonical coding agent rules & 14-week roadmap
-├── package.json                     # npm workspaces root (created in Issue #1)
-├── tsconfig.base.json               # Strict shared TypeScript config (created in Issue #1)
-└── vitest.config.ts                 # Shared Vitest workspace config (created in Issue #1)
+├── package.json                     # npm workspaces root (created in Monorepo Scaffold)
+├── tsconfig.base.json               # Strict shared TypeScript config (created in Monorepo Scaffold)
+└── vitest.config.ts                 # Shared Vitest workspace config (created in Monorepo Scaffold)
 ```
 
 ---
@@ -176,7 +176,7 @@ prism-rt/
 | **Language & Repo** | **TypeScript (`strict: true`)** + **npm Workspaces** | Single language & shared `@prism-rt/schemas` across Main, Preload, Engine, MCPs, and Renderer. |
 | **Styling** | **Tailwind CSS** | Dark-mode layout and internal styling of the 5 hand-coded UI Blocks only (`CON-003`). |
 | **Client State** | **Zustand** | Ephemeral UI presentation state only; canonical engagement state is hydrated from SQLite via `session.hydrate`. |
-| **Backend Runtime** | **Node.js 24 LTS** *(preferred, after Issue #1 check)* | Headless async runtime for workers, WebSockets, `node-pty`, and MCP JSON-RPC. *(Fallback: Node 22 LTS in `.nvmrc`.)* |
+| **Backend Runtime** | **Node.js 24 LTS** *(preferred, after Monorepo Scaffold check)* | Headless async runtime for workers, WebSockets, `node-pty`, and MCP JSON-RPC. *(Fallback: Node 22 LTS in `.nvmrc`.)* |
 | **Optional HTTP Layer** | **Express.js** *(optional)* | Loopback (`127.0.0.1`) + session token only, if HTTP endpoints are needed for large artifact/export transfers. |
 | **Communication** | **WebSocket + JSON-RPC 2.0** *(+ Electron IPC)* | Bidirectional loopback transport for RPC calls, approvals, Blackboard deltas, and terminal I/O. |
 | **Database & Ledgers** | **SQLite + `better-sqlite3` (WAL mode)** | Portable single-file local Blackboard, atomic `claim_status` locks, and immutable SQL ledger triggers. |
@@ -218,11 +218,11 @@ git commit -m "feat(scope): clear summary"
 git push -u origin feat/short-task-name
 ```
 
-* Open a Pull Request into **`develop`**, wait for all 3 required checks (**`invariant-guard`**, **`typecheck`**, **`unit-tests`**), and merge using **Squash and merge**.
+* Open a Pull Request into **`develop`**, wait for all 3 required checks (**`invariant-guard`**, **`typecheck`**, **`unit-tests`**), and by team convention merge using **Squash and merge**.
 
 ### Release Promotion Flow (End of Each Milestone)
-1. PR: `develop` → `testing` (3 green checks + **1 teammate approval**) → **Create a merge commit** *(do NOT squash)*.
-2. PR: `testing` → `main` (3 green checks + **1 teammate approval**) → **Create a merge commit**.
+1. PR: `develop` → `testing` (3 green checks) → by team convention **Create a merge commit** *(do NOT squash)*.
+2. PR: `testing` → `main` (3 green checks + **1 teammate approval**) → by team convention **Create a merge commit**.
 3. Tag the release on `main` to trigger `.github/workflows/release.yml`:
 
 ```bash
@@ -236,16 +236,16 @@ git push origin v0.1.0
 
 ## 6. Current Status — Sprint 0 Exit Checklist
 
-Before starting Issue #1, confirm these setup items are complete on GitHub:
+Before starting the Monorepo Scaffold, confirm these setup items are complete on GitHub:
 
 * [x] Repository `prism-rt` created with branches `main`, `testing`, `develop` (SHA-256).
 * [x] Baseline config files committed (`.gitignore`, `.env.example`, `.nvmrc`, `CODEOWNERS`, `PULL_REQUEST_TEMPLATE.md`).
 * [x] 5 canonical spec files updated for the Electron desktop stack (root `AGENTS.md` + 4 files inside `docs/`).
 * [x] `PrismRT BMP v1` board, 5 milestones, 6 custom module labels (incl. `pkg:desktop`), and Issues #1–#4 created.
 * [x] `.github/workflows/ci.yml` configured for SHA-256 (`@v7` + `GIT_DEFAULT_HASH: sha256`) and all 7 `CON-001` directories.
-* [ ] `.github/release.yml` and `.github/workflows/release.yml` committed and merged on `chore/sync-electron-stack` → `develop`.
-* [ ] `docs/LEARNING_ROADMAP.md` and this file (`docs/BMP_V1_MASTER_PLAN.md`) committed into `docs/`.
-* [ ] Both rulesets (`protect-develop` and `protect-release-branches`) enforce `invariant-guard`, `typecheck`, and `unit-tests`.
+* [x] `.github/release.yml` and `.github/workflows/release.yml` committed and merged on `chore/sync-electron-stack` → `develop` (PR `#10`).
+* [x] `docs/LEARNING_ROADMAP.md` and this file (`docs/BMP_V1_MASTER_PLAN.md`) committed into `docs/` (PR `#10`).
+* [ ] Both rulesets (`protect-develop` on `develop` + `testing` with 0 approvals, and `protect-release-branches` on `main` with 1 approval) enforce `invariant-guard`, `typecheck`, and `unit-tests`.
 * [ ] `develop` promoted through `testing` into `main` so updated `CODEOWNERS`, PR template, and `release.yml` activate.
 
 ---
@@ -255,23 +255,23 @@ Before starting Issue #1, confirm these setup items are complete on GitHub:
 > **Rule for GitHub Issues:** Only create GitHub Issues for the **active milestone** so the Kanban board stays clean.
 
 ### Milestone 1: `v0.1.0 — Foundation & Contracts` *(Weeks 1–2 / 3) — ACTIVE*
-* **Issue #1 [Shared / `pkg:schemas`] — `Scaffold TypeScript monorepo & Vitest workspace` ← START HERE**
+* **Task 1 [Track B (`@Vishwa7399`) / `pkg:schemas`] — `Scaffold TypeScript monorepo & Vitest workspace` ← START HERE**
   * Verify **Node.js 24 LTS** compatibility with `better-sqlite3` and `node-pty`. If compatible, bump `.nvmrc` from `22` to `24`; otherwise keep `22` and document why.
   * Create root `package.json` (npm workspaces for `packages/*` and `apps/*`, including minimal `apps/desktop` placeholder and `apps/workspace-ui`), strict `tsconfig.base.json`, `vitest.config.ts`, starter folders (`blueprints/library/`, `concepts/`), and confirm `.env.example` uses split `PLANNER_PROVIDER` / `BUILDER_PROVIDER` defaulting to `mock`.
   * Verify `npm run typecheck` and `npm test` execute cleanly locally and in CI.
-* **Issue #2 [Track B + Dual Review / `pkg:schemas`] — `Implement shared Zod v3 contracts in packages/schemas`**
+* **Task 2 [Track B (`@Vishwa7399`) / `pkg:schemas`] — `Implement shared Zod v3 contracts in packages/schemas`** *(dual-reviewed on promotion to `main`)*
   * Pin `zod@^3.24.0` + `zod-to-json-schema`. Implement versioned Zod schemas for RoE Policy, Operational Events, Block Capabilities/Taint, JSON Blueprints (including optional pinned `approvalBanner`), Builder Handoffs, Stage 1 Report Blueprints, MCP v1.0 I/O, and Section 6 JSON-RPC 2.0 & terminal streams (using 2-argument `z.record(z.string(), z.unknown())`).
   * Add Vitest positive/negative unit tests.
-* **Issue #3 [Track A + Dual Review / `pkg:microkernel`] — `Build SQLite Attack Knowledge Graph DDL & append-only Ledger triggers`** *(depends on #2)*
+* **Task 3 [Track A (`@Prince-Patel84`) / `pkg:microkernel`] — `Build SQLite Attack Knowledge Graph DDL & append-only Ledger triggers`** *(depends on Task 2; dual-reviewed on promotion to `main`)*
   * Implement `better-sqlite3` (WAL mode, `foreign_keys = ON`) DDL for `entities`, `edges`, `target_claims` (`claim_status`), `deconfliction_ledger` (with `BEFORE UPDATE` / `BEFORE DELETE` abort triggers), and `cleanup_ledger`.
   * Add Vitest tests proving `UPDATE`/`DELETE` on `deconfliction_ledger` throws an abort error.
-* **Issue #4 [Track A / `lab-eval`] — `Build air-gapped 3-container Docker Compose lab (10.10.20.0/24)`** *(parallel with #2/#3)*
+* **Task 4 [Track A (`@Prince-Patel84`) / `lab-eval`] — `Build air-gapped 3-container Docker Compose lab (10.10.20.0/24)`** *(parallel with Task 2/3)*
   * Create `lab/docker-compose.yml` (`redteam_airgap`, `internal: true`), `lab/roe-lab.json` (`endUtc: "2027-12-31T00:00:00Z"`), `lab/toggle-patch.sh`, `target-pivot` (`.10`, `:8080` + `:22` with `PATCHED_MODE`), `target-prompt-inj` (`.20`, `:8081`, 10 seeded payloads + `/waf-429`), and `target-jwt-api` (`.30`, `:8082`).
 
 ```text
-Issue #1 (Monorepo Scaffold + apps/desktop placeholder + Node 24 compat check)
-   ├──▶ Issue #2 (Zod v3 Schemas) ──▶ Issue #3 (SQLite DDL & Ledger Triggers)
-   └──▶ Issue #4 (3-Container Air-Gapped Docker Lab 10.10.20.0/24)  [Parallel]
+Monorepo Scaffold (apps/desktop placeholder + Node 24 compat check)
+   ├──▶ Zod v3 Schemas ──▶ SQLite DDL & Ledger Triggers
+   └──▶ 3-Container Air-Gapped Docker Lab (10.10.20.0/24)  [Parallel]
 ```
 
 **Definition of Done (`v0.1.0`):** Real `npm run typecheck` and `npm test` pass in CI; `.nvmrc` finalized; Zod v3 and SQLite trigger tests pass; all 3 lab containers communicate on `10.10.20.0/24` with zero internet egress; promoted `develop` → `testing` → `main` and tagged **`v0.1.0`**.

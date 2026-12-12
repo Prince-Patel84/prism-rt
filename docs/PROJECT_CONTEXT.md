@@ -1,6 +1,6 @@
-# Red Team Antigravity — Project Context & Architecture Specification
+# PrismRT (`prism-rt`) — Project Context & Architecture Specification
 
-> **Document Role:** Single source of truth for **Red Team Antigravity** architecture, locked technology stack, repository layout, and non-negotiable invariants.  
+> **Document Role:** Single source of truth for **PrismRT** architecture, locked technology stack, repository layout, and non-negotiable invariants.  
 > **Companion Specs:** `SRS_REQUIREMENTS.md`, `SCHEMAS_AND_BLUEPRINTS.md`, `LAB_AND_EVALUATION.md`, `AGENTS.md`  
 > **Academic Scope:** 1-Semester (14-Week) B.Tech Mini Project (BMP v1), 2-student engineering team, advised by Software Engineering and Cybersecurity faculty mentors.
 
@@ -12,7 +12,7 @@
 Traditional penetration testing relies on manual CLI juggling, brittle throwaway scripts, scattered terminal windows, and painful post-engagement report writing. Conversely, naive "AI hacking agents" that keep an LLM inside the execution loop—generating raw shell strings or raw UI code—suffer from command hallucinations, broken layouts, scope violations, prompt-injection hijacks, high token burn, and non-reproducible results.
 
 ### The Core Solution
-**Red Team Antigravity** is a local-first, self-evolving offensive cybersecurity workspace built on a **"Frozen Core + Everything-is-a-Block"** architecture. Inspired by:
+**PrismRT (`prism-rt`)** is a local-first, self-evolving offensive cybersecurity workspace built on a **"Frozen Core + Everything-is-a-Block"** architecture. Inspired by:
 - **VS Code Extension Host:** Process isolation and discovery-driven lazy activation.
 - **Minecraft (Forge + Redstone):** Reactive event hooks and typed composable blocks.
 - **Obsidian:** Local-first SQLite knowledge graph as the single source of truth.
@@ -29,7 +29,7 @@ Instead of emitting raw shell commands, loose Python scripts, or raw HTML/CSS, A
 | **Desktop Framework & Main Process** | Electron (Main Process) | Cross-platform local desktop shell managing window lifecycle and loopback engine startup (introduced in `v0.2.0`) |
 | **Secure UI Bridge** | Electron Preload + Context Bridge | Exposes a minimal typed `window.prismBridge` API without leaking Node.js, IPC, SQLite, or Docker handles to the UI |
 | **Desktop Packaging** | Electron Forge | Rebuilds native addons (`better-sqlite3`, `node-pty`) for Electron's ABI and creates OS installers in `v1.0.0` |
-| **Runtime & Language** | Node.js (target: 24 LTS after dependency check; fallback 22 LTS) + TypeScript (`strict: true`) | Unified language across Microkernel, Executor, UI, and Report Compiler (`.nvmrc` stays `22` until Issue #1 verifies native addons) |
+| **Runtime & Language** | Node.js (target: 24 LTS after dependency check; fallback 22 LTS) + TypeScript (`strict: true`) | Unified language across Microkernel, Executor, UI, and Report Compiler (`.nvmrc` stays `22` until the Monorepo Scaffold task verifies native addons) |
 | **Schemas & Contracts** | Zod (`packages/schemas`) + `zod-to-json-schema` | Single source of truth for runtime validation and LLM structured output schemas |
 | **Blackboard & Ledgers** | SQLite via `better-sqlite3` (WAL mode) | Local-first, zero external DB servers, fast serialized transactions |
 | **Worker Sandboxing** | Docker Engine API (`dockerode`) | Isolated target containers on local bridge `10.10.20.0/24` with strict CPU/RAM caps |
@@ -48,7 +48,7 @@ prism-rt/
 │   ├── schemas/             # Shared Zod contracts (Blueprints, Events, Blackboard, MCP v1.0, JSON-RPC, Reports)
 │   ├── microkernel/         # IMMUTABLE CORE (ScopeGate, ProcessGovernor, TaintEngine, EventBus, Ledgers)
 │   ├── executor/            # Deterministic DAG Executor (zero LLM) + Docker Worker Manager + PTY Mux
-│   ├── blocks/              # 14-Block Catalog runtime (5 Backend, 4 Control) + Output Distillation
+│   ├── blocks/              # Backend & Control block runtimes + Output Distillation
 │   ├── mcp-servers/         # Versioned MCP v1.0 adapters (nmap-mcp, hydra-mcp) using execFile
 │   ├── orchestrator/        # 2-LLM Orchestrator (Planner + Builder), Lazy Loader, Provider Layer
 │   └── report-compiler/     # Zero-LLM Stage 2 Compiler (6 Report Blocks -> Offline HTML + Markdown)
@@ -119,7 +119,7 @@ The system operates on a **2-LLM Orchestrator + Deterministic DAG Executor** mod
 The microkernel (`packages/microkernel`) is **strictly immutable**—AI agents and workers have zero write access to it. All safety guarantees are enforced deterministically in code, never solely via LLM prompts.
 
 1. **Two-Layer RoE `ScopeGate` & DNS IP Pinning:**
-   - **Layer 3/4 (Container Network Egress):** Docker network rules and host firewall enforcement restrict worker sandboxes strictly to authorized RoE IP CIDRs and active engagement time windows—catching rogue binaries and raw sockets.
+   - **Layer 3/4 (Container Network Egress & CIDR Gate):** Docker's `internal: true` bridge network (`redteam_airgap`) + `ScopeGate` in-process CIDR/time-window checks restrict worker sandboxes strictly to authorized RoE IP CIDRs and active engagement time windows (cross-platform across Windows 11, macOS, and Linux without brittle host OS firewall manipulation).
    - **Resolve-Validate-Pin DNS:** Every hostname lookup is resolved once inside `ScopeGate`, verified against the RoE CIDR allowlist and domain whitelist, and pinned to that validated IP for the outbound socket (eliminating DNS rebinding attacks).
    - **Layer 7 (Microkernel Egress Proxy / `HTTPClient` Gate):** All HTTP/HTTPS traffic from `HTTPClient` and web blocks routes through a local microkernel gate that enforces URL-path exclusions (e.g., `/api/billing`), global rate limits, and consecutive HTTP `429`/`403` monitoring.
 2. **Process & Sandbox Isolation:**
@@ -160,23 +160,24 @@ No AI-generated HTML, CSS, or loose scripts on disk. Every custom tool is a sing
 - **Native Runtime Blocks** (`HTTPClient`, `DataExtractor`, `CredVault`, `PTYSession`, plus all 4 Control Blocks) execute directly inside the deterministic TypeScript block runtime with zero external CLI invocations.
 - **MCP-Backed Security Blocks** wrap external CLI tools behind versioned MCP Servers (`schema_version: "1.0"`) using parameterized `execFile` (`shell: false`). In BMP v1:
   - `PortScanner` delegates to **`nmap-mcp`** (synchronous XML-parsed scans).
-  - `AuthTester` (optional extension / Cred Reuse backend) delegates to **`hydra-mcp`** (asynchronous rate-limited auth jobs emitting progress events).
+  - `AuthTester` (credential-reuse backend) delegates to **`hydra-mcp`** (asynchronous rate-limited auth jobs emitting progress events).
 - LLMs never generate CLI flags or raw shell strings; they emit strictly typed JSON parameters validated against the block/MCP schema.
 
-#### 14-Block Starter Catalog
+#### Starter Block Catalog
 1. **Pixel-Perfect UI Blocks (5):** Built-in responsive ratios and single-line `ellipsis` truncation:
    - `SplitPane` (`50-50`, `60-40`, `70-30`)
    - `DataTable` (sortable, row-click binding)
    - `InspectorCard` (formatted HTTP/JSON/KV viewer)
    - `LiveTerminal` (`xterm.js` bound to `PTYSession`)
    - `ApprovalBanner` (pinned top bar with Approve / Edit & Approve / Reject)
-2. **Typed Backend Security Blocks (5):**
+2. **Typed Backend Security Blocks:**
    - `PortScanner` (backed by `nmap-mcp`)
    - `HTTPClient` (routed through L7 `ScopeGate`)
    - `DataExtractor` (`regex` | `jsonpath` | `jwt_decode`)
    - `CredVault` (`save` | `query`, emits `SECRET_TAINT` on read)
    - `PTYSession` (SSH / shell session bound to `node-pty` + `.cast` recorder)
-3. **Control & Safety Blocks (4):**
+   - `AuthTester` (backed by `hydra-mcp` / `HTTPClient`)
+3. **Control & Safety Blocks:**
    - `ScopeGate` (declarative RoE checkpoint)
    - `Iterator` (bounded rate-limited `map` over a finite list with mandatory `max_iterations` — preserves strict DAG acyclicity)
    - `ConditionFilter` (deterministic branching and exploit verification gate)
@@ -207,7 +208,7 @@ Shipped in `blueprints/library/` to keep the Builder LLM off the common path and
 1. **Continuous Passive Evidence Capture (Zero LLM):** Subscribes to the Event Bus to persist structured HTTP diffs, generated SVG attack-path diagrams, and `.cast` terminal replays automatically into `evidence/` and `report_blueprint.json`. Includes 1-click **"Pin to Story"** and **End-of-Day Story Delta** (`SHOULD`).
 2. **Two-Bucket Tracking:** Deterministically confirmed breakthroughs (passing `ConditionFilter` / `onVulnConfirmed`) enter the **Living Story Draft**; unsuccessful checks go to the **"Tested & Secure" Coverage Appendix**.
 3. **2-Stage Zero-Hallucination Reporting:**
-   - **Stage 1 (Storyteller / Planner LLM):** Walks confirmed Attack Graph paths to produce a `Report JSON Blueprint` referencing proof strictly by `evidence_id` and selecting concept IDs.
+   - **Stage 1 (Storyteller / Planner LLM):** Walks confirmed Attack Graph paths to produce a `Report JSON Blueprint` referencing proof strictly by `evidenceId` and selecting concept IDs.
    - **Stage 2 (Deterministic Report Compiler):** Zero-LLM compiler injecting untouched disk artifacts (verified by SHA-256 hash) into **6 fixed Report Blocks**: `StoryHeaderBlock`, `AttackPathDiagramBlock`, `StoryChapterBlock`, `EvidenceMediaBlock`, `ConceptExplainerBlock`, `RemediationCardBlock`.
 4. **3-Layer Concept Explainers & Export Formats:**
    - Reusable `concepts/*.yaml` entries explain concepts across three layers: (1) Plain-English Analogy, (2) Beginner Breakdown + Mini-Diagram, (3) Technical Remediation.
@@ -240,6 +241,6 @@ Shipped in `blueprints/library/` to keep the Builder LLM off the common path and
 5. **No Raw CLI Strings from LLMs:** External tools (`nmap-mcp`, `hydra-mcp`) accept strictly typed JSON parameters and invoke binaries via parameterized `execFile` (`shell: false`).
 6. **No Peer-to-Peer Worker Chatter:** Parallel Ephemeral Workers coordinate exclusively through SQLite Blackboard append-only deltas and the Microkernel Event Bus.
 7. **Hard Depth Cap = 1:** Ephemeral Workers can never spawn child workers.
-8. **Transitive Secret Taint & Zero Hallucinated Proof:** `SECRET_TAINT` propagates across multi-hop DAG edges; Report LLMs may only reference verified `evidence_id` keys.
+8. **Transitive Secret Taint & Zero Hallucinated Proof:** `SECRET_TAINT` propagates across multi-hop DAG edges; Report LLMs may only reference verified `evidenceId` keys.
 9. **Electron Security Boundary:** Every `BrowserWindow` must enforce `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`. Expose only a typed `window.prismBridge` via Preload `contextBridge`; never pass raw `ipcRenderer`, Node APIs, SQLite, Docker sockets, or LLM API keys to the renderer.
 10. **Headless Core & Native Addon ABI:** Packages under `packages/*` must never import `electron`. Keep core logic runnable under plain Node.js for Vitest, and rebuild native modules (`better-sqlite3`, `node-pty`) via Electron Forge when running or packaging `apps/desktop`.
