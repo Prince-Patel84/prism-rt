@@ -1,4 +1,4 @@
-# Red Team Antigravity — Schemas, Contracts & Reference Blueprints
+# PrismRT (`prism-rt`) — Schemas, Contracts & Reference Blueprints
 
 > **Reference Context:** `PROJECT_CONTEXT.md`, `SRS_REQUIREMENTS.md`  
 > **Target Package:** `packages/schemas/`, `blueprints/library/`, `concepts/`  
@@ -193,6 +193,8 @@ export const BlueprintSchema = z
 
 export type Blueprint = z.infer<typeof BlueprintSchema>;
 ```
+
+> **Note for LLM Structured Outputs (`v0.4.0`):** `UIBlockSchema` (`z.lazy`) and `DAGNodeSchema.config` (`z.record(z.string(), z.unknown())`) are flexible runtime validation contracts. When wiring `zod-to-json-schema` for Builder LLM structured outputs (`FR-AI-006`), `packages/schemas` will also export a bounded/discriminated `BuilderBlueprintSchema` (avoiding unbounded recursion and open `additionalProperties`).
 
 ### 1.5 Structured Planner-to-Builder Handoff Schema (`FR-AI-003`)
 

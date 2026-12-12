@@ -39,7 +39,7 @@ jobs:
       - name: Run final release verification
         run: |
           if [ ! -f package.json ]; then
-            echo "No root package.json yet (pending Issue #1). Skipping build/test checks."
+            echo "No root package.json yet (pending Monorepo Scaffold). Skipping build/test checks."
             exit 0
           fi
           if [ -f package-lock.json ]; then npm ci; else npm install; fi

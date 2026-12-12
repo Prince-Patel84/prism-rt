@@ -90,7 +90,7 @@ jobs:
       - name: Run TypeScript typecheck
         run: |
           if [ ! -f package.json ]; then
-            echo "No root package.json yet (pending Issue #1). Skipping typecheck."
+            echo "No root package.json yet (pending Monorepo Scaffold). Skipping typecheck."
             exit 0
           fi
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
@@ -112,7 +112,7 @@ jobs:
       - name: Run Vitest unit tests
         run: |
           if [ ! -f package.json ]; then
-            echo "No root package.json yet (pending Issue #1). Skipping unit tests."
+            echo "No root package.json yet (pending Monorepo Scaffold). Skipping unit tests."
             exit 0
           fi
           if [ -f package-lock.json ]; then npm ci; else npm install; fi

@@ -1,4 +1,4 @@
-# Shared contracts, immutable core, and specs — both teammates review
+# Shared contracts, immutable core, and specs — both teammates review on main
 /apps/desktop/               @Prince-Patel84 @Vishwa7399
 /AGENTS.md                   @Prince-Patel84 @Vishwa7399
 /docs/                       @Prince-Patel84 @Vishwa7399
@@ -6,7 +6,7 @@
 /packages/microkernel/       @Prince-Patel84 @Vishwa7399
 /.github/                    @Prince-Patel84 @Vishwa7399
 
-# Track A: Core Engine, Sandboxes, MCPs & Lab
+# Track A: Core Engine, Desktop Shell, Sandboxes, MCPs & Lab
 /packages/executor/          @Prince-Patel84
 /packages/mcp-servers/       @Prince-Patel84
 /lab/                        @Prince-Patel84
