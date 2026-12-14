@@ -5,6 +5,10 @@
 /packages/schemas/           @Prince-Patel84 @Vishwa7399
 /packages/microkernel/       @Prince-Patel84 @Vishwa7399
 /.github/                    @Prince-Patel84 @Vishwa7399
+/package.json                @Prince-Patel84 @Vishwa7399
+/tsconfig.base.json          @Prince-Patel84 @Vishwa7399
+/vitest.config.ts            @Prince-Patel84 @Vishwa7399
+/tests/                      @Prince-Patel84 @Vishwa7399
 
 # Track A: Core Engine, Desktop Shell, Sandboxes, MCPs & Lab
 /packages/executor/          @Prince-Patel84

@@ -42,7 +42,7 @@ jobs:
       - name: Enforce CON-001 (Zero LLM imports outside packages/orchestrator)
         run: |
           FORBIDDEN_LLM='(from\s+|import\s*\(|require\s*\()["'\''](@google/genai|@google/generative-ai|openai|@anthropic-ai/sdk|ollama|langchain)'
-          for dir in packages/microkernel packages/executor packages/blocks packages/mcp-servers packages/report-compiler apps/desktop apps/workspace-ui; do
+          for dir in packages/schemas packages/microkernel packages/executor packages/blocks packages/mcp-servers packages/report-compiler apps/desktop apps/workspace-ui; do
             if [ -d "$dir" ]; then
               if grep -rnE "$FORBIDDEN_LLM" "$dir" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.mjs" --include="*.cjs"; then
                 echo "::error::CON-001 violation: LLM SDK import detected inside $dir"
