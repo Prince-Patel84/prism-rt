@@ -1,0 +1,119 @@
+name: PrismRT CI
+
+on:
+  pull_request:
+    branches: [develop, testing, main]
+  push:
+    branches: [develop, testing, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  invariant-guard:
+    name: invariant-guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Verify canonical specification files exist
+        run: |
+          for file in \
+            AGENTS.md \
+            docs/PROJECT_CONTEXT.md \
+            docs/SRS_REQUIREMENTS.md \
+            docs/SCHEMAS_AND_BLUEPRINTS.md \
+            docs/LAB_AND_EVALUATION.md; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing required canonical spec file: $file"
+              exit 1
+            fi
+          done
+          echo "All 5 canonical spec files verified."
+
+      - name: Enforce CON-001 (Zero LLM imports outside packages/orchestrator)
+        run: |
+          FORBIDDEN_LLM='(from\s+|import\s*\(|require\s*\()["'\''](@google/genai|@google/generative-ai|openai|@anthropic-ai/sdk|ollama|langchain)'
+          for dir in packages/microkernel packages/executor packages/blocks packages/mcp-servers packages/report-compiler apps/desktop apps/workspace-ui; do
+            if [ -d "$dir" ]; then
+              if grep -rnE "$FORBIDDEN_LLM" "$dir" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.mjs" --include="*.cjs"; then
+                echo "::error::CON-001 violation: LLM SDK import detected inside $dir"
+                exit 1
+              fi
+            fi
+          done
+          echo "CON-001 check passed."
+
+      - name: Enforce CON-008 (Zero electron imports in headless packages/*)
+        run: |
+          FORBIDDEN_ELECTRON='(from\s+|import\s*\(|require\s*\()["'\'']electron(["'\'']|/)'
+          if [ -d "packages" ]; then
+            if grep -rnE "$FORBIDDEN_ELECTRON" packages --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.mjs" --include="*.cjs"; then
+              echo "::error::CON-008 violation: electron import detected inside packages/"
+              exit 1
+            fi
+          fi
+          echo "CON-008 check passed."
+
+      - name: Enforce CON-005 (No raw shell execution in packages/mcp-servers)
+        run: |
+          FORBIDDEN_EXEC='(child_process|cp)\.exec(Sync)?\s*\(|(^|[^a-zA-Z0-9_.])exec(Sync)?\s*\(|shell\s*:\s*true'
+          if [ -d "packages/mcp-servers" ]; then
+            if grep -rnE "$FORBIDDEN_EXEC" packages/mcp-servers --include="*.ts" --include="*.js" --include="*.mjs" --include="*.cjs"; then
+              echo "::error::CON-005 violation: use execFile with shell: false inside packages/mcp-servers/"
+              exit 1
+            fi
+          fi
+          echo "CON-005 check passed."
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+
+      - name: Run TypeScript typecheck
+        run: |
+          if [ ! -f package.json ]; then
+            echo "No root package.json yet (pending Monorepo Scaffold). Skipping typecheck."
+            exit 0
+          fi
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run typecheck --if-present
+
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+
+      - name: Run Vitest unit tests
+        run: |
+          if [ ! -f package.json ]; then
+            echo "No root package.json yet (pending Monorepo Scaffold). Skipping unit tests."
+            exit 0
+          fi
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm test --if-present
